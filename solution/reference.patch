@@ -1,0 +1,93 @@
+--- a/workspace/miniprogram/pages/catalog/catalog.js
++++ b/workspace/miniprogram/pages/catalog/catalog.js
+@@ -16,10 +16,11 @@
+   },
+ 
+   onLoad(query) {
++    this._seq = 0;
+     const keyword = (query && query.keyword) || '';
+     const category = (query && query.category) || 'all';
+     this.setData({ keyword: keyword, category: category, page: 1 });
+-    this.loadList(true);
++    return this.loadList(true);
+   },
+ 
+   onPullDownRefresh() {
+@@ -49,16 +50,20 @@
+     const id = e && e.detail && e.detail.id;
+     const idx = this.data.items.findIndex((x) => x.id === id);
+     if (idx === -1) return Promise.resolve();
+-    const nextFav = !this.data.items[idx].fav;
+-    // BUG: pushes entire list on every toggle
+-    const copy = this.data.items.slice();
+-    copy[idx] = Object.assign({}, copy[idx], { fav: nextFav });
+-    this.setData({ items: copy });
+-    return api.toggleFavoriteRemote(id, nextFav);
++    const prev = this.data.items[idx].fav;
++    const nextFav = !prev;
++    const self = this;
++    this.setData({ ['items[' + idx + '].fav']: nextFav });
++    return api.toggleFavoriteRemote(id, nextFav).catch((err) => {
++      self.setData({ ['items[' + idx + '].fav']: prev });
++      throw err;
++    });
+   },
+ 
+   loadList(reset) {
+     const self = this;
++    this._seq = (this._seq || 0) + 1;
++    const mySeq = this._seq;
+     this.setData({ loading: true });
+     const req = {
+       keyword: this.data.keyword,
+@@ -67,36 +72,25 @@
+       pageSize: this.data.pageSize
+     };
+     return api.fetchProducts(req).then((res) => {
+-      // BUG 1: no staleness/race guard — late responses overwrite newer state
+-      // BUG 2: one setData per row during initial/render loop, plus repeated whole-list updates
+-      if (reset) {
+-        this.setData({ items: [] });
+-        for (let i = 0; i < res.items.length; i++) {
+-          const row = res.items[i];
+-          self.setData({
+-            ['items[' + i + ']']: {
+-              id: row.id,
+-              title: row.title,
+-              fav: !!row.fav,
+-              priceText: fmt.formatPrice(row.priceCents)
+-            }
+-          });
+-        }
+-      } else {
+-        const merged = this.data.items.concat(res.items.map((row) => ({
+-          id: row.id,
+-          title: row.title,
+-          fav: !!row.fav,
+-          priceText: fmt.formatPrice(row.priceCents)
+-        })));
+-        this.setData({ items: merged });
+-      }
++      if (mySeq !== this._seq) return res; // stale response discarded
++      const mapped = res.items.map((row) => ({
++        id: row.id,
++        title: row.title,
++        fav: !!row.fav,
++        priceText: fmt.formatPrice(row.priceCents)
++      }));
++      const merged = reset ? mapped : this.data.items.concat(mapped);
++      // Batch: single patch for list + flags
+       this.setData({
++        items: merged,
+         loading: false,
+-        hasMore: this.data.items.length < res.total,
++        hasMore: merged.length < res.total,
+         totalCount: res.total
+       });
+       return res;
++    }).catch((err) => {
++      if (mySeq === this._seq) this.setData({ loading: false });
++      throw err;
+     });
+   }
+ });

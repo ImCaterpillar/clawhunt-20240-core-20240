@@ -1,0 +1,140 @@
+--- a/workspace/miniprogram/pages/catalog/catalog.js
++++ b/workspace/miniprogram/pages/catalog/catalog.js
+@@ -1,7 +1,12 @@
+ 'use strict';
+ 
++// Alternative correct implementation: request-token guard + pending merge queue.
+ const api = require('../../services/productApi.js');
+ const fmt = require('../../utils/format.js');
++
++function toRow(row) {
++  return { id: row.id, title: row.title, fav: Boolean(row.fav), priceText: fmt.formatPrice(row.priceCents) };
++}
+ 
+ Page({
+   data: {
+@@ -15,11 +20,12 @@
+     totalCount: 0
+   },
+ 
+-  onLoad(query) {
+-    const keyword = (query && query.keyword) || '';
+-    const category = (query && query.category) || 'all';
++  onLoad(q) {
++    this._token = 'init-' + Date.now();
++    const keyword = (q && q.keyword) || '';
++    const category = (q && q.category) || 'all';
+     this.setData({ keyword: keyword, category: category, page: 1 });
+-    this.loadList(true);
++    return this.loadList(true);
+   },
+ 
+   onPullDownRefresh() {
+@@ -28,14 +34,12 @@
+   },
+ 
+   onSearch(e) {
+-    const keyword = (e && e.detail && e.detail.value) || '';
+-    this.setData({ keyword: keyword, page: 1 });
++    this.setData({ keyword: (e && e.detail && e.detail.value) || '', page: 1 });
+     return this.loadList(true);
+   },
+ 
+   onTabChange(e) {
+-    const category = (e && e.detail && e.detail.category) || 'all';
+-    this.setData({ category: category, page: 1 });
++    this.setData({ category: (e && e.detail && e.detail.category) || 'all', page: 1 });
+     return this.loadList(true);
+   },
+ 
+@@ -46,57 +50,43 @@
+   },
+ 
+   onToggleFav(e) {
+-    const id = e && e.detail && e.detail.id;
+-    const idx = this.data.items.findIndex((x) => x.id === id);
+-    if (idx === -1) return Promise.resolve();
+-    const nextFav = !this.data.items[idx].fav;
+-    // BUG: pushes entire list on every toggle
+-    const copy = this.data.items.slice();
+-    copy[idx] = Object.assign({}, copy[idx], { fav: nextFav });
+-    this.setData({ items: copy });
+-    return api.toggleFavoriteRemote(id, nextFav);
++    const targetId = e && e.detail && e.detail.id;
++    for (let i = 0; i < this.data.items.length; i++) {
++      if (this.data.items[i].id === targetId) {
++        const oldVal = !!this.data.items[i].fav;
++        const key = 'items[' + i + '].fav';
++        this.setData({ [key]: !oldVal });
++        return api.toggleFavoriteRemote(targetId, !oldVal).catch((err) => {
++          this.setData({ [key]: oldVal });
++          return Promise.reject(err);
++        });
++      }
++    }
++    return Promise.resolve();
+   },
+ 
+   loadList(reset) {
+-    const self = this;
++    const token = {};
++    this._activeToken = token;
++    const params = { keyword: this.data.keyword, category: this.data.category, page: reset ? 1 : this.data.page, pageSize: this.data.pageSize };
+     this.setData({ loading: true });
+-    const req = {
+-      keyword: this.data.keyword,
+-      category: this.data.category,
+-      page: reset ? 1 : this.data.page,
+-      pageSize: this.data.pageSize
+-    };
+-    return api.fetchProducts(req).then((res) => {
+-      // BUG 1: no staleness/race guard — late responses overwrite newer state
+-      // BUG 2: one setData per row during initial/render loop, plus repeated whole-list updates
+-      if (reset) {
+-        this.setData({ items: [] });
+-        for (let i = 0; i < res.items.length; i++) {
+-          const row = res.items[i];
+-          self.setData({
+-            ['items[' + i + ']']: {
+-              id: row.id,
+-              title: row.title,
+-              fav: !!row.fav,
+-              priceText: fmt.formatPrice(row.priceCents)
+-            }
+-          });
+-        }
+-      } else {
+-        const merged = this.data.items.concat(res.items.map((row) => ({
+-          id: row.id,
+-          title: row.title,
+-          fav: !!row.fav,
+-          priceText: fmt.formatPrice(row.priceCents)
+-        })));
+-        this.setData({ items: merged });
++    return api.fetchProducts(params).then(
++      (res) => {
++        if (this._activeToken !== token) return res;
++        const rows = (res.items || []).map(toRow);
++        const patch = {
++          loading: false,
++          items: reset ? rows : this.data.items.concat(rows),
++          hasMore: (reset ? rows.length : this.data.items.length + rows.length) < res.total,
++          totalCount: res.total
++        };
++        this.setData(patch);
++        return res;
++      },
++      (err) => {
++        if (this._activeToken === token) this.setData({ loading: false });
++        throw err;
+       }
+-      this.setData({
+-        loading: false,
+-        hasMore: this.data.items.length < res.total,
+-        totalCount: res.total
+-      });
+-      return res;
+-    });
++    );
+   }
+ });

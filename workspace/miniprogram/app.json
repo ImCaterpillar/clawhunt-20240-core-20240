@@ -1,0 +1,6 @@
+{
+  "pages": ["pages/catalog/catalog"],
+  "window": {
+    "navigationBarTitleText": "商品目录"
+  }
+}

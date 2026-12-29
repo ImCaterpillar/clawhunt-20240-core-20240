@@ -1,0 +1,9 @@
+{
+  "miniprogramRoot": "miniprogram/",
+  "projectname": "catalog-perf-lab",
+  "appid": "touristappid",
+  "setting": {
+    "es6": true,
+    "minified": false
+  }
+}

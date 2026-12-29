@@ -1,0 +1,164 @@
+Clean Verification Run at 2026-12-29T12:48:34.661609 node=v24.16.0
+
+=== 1. Initial workspace (expected FAIL exit=1) ===
+$ node D:\clawhunt-work\build_20240\repo\verifier\run_all.js
+exit_code=1
+Workspace under test: D:\clawhunt-work\build_20240\repo\workspace
+FAIL T01 batched initial render (setData count & payload budget) -> render must batch setData (<=3 calls after response), observed 12
+FAIL T02 out-of-order search race (stale response must not overwrite newer) -> stale response overwrote newer items
+FAIL T03 pull-down refresh race & loading consistency -> stale initial response overwrote refreshed list
+FAIL T04 favorite toggle path-level setData and failure rollback -> toggle must use path-level key items[2].fav
+PASS T05 pagination append, dedupe and hasMore boundary (45ms)
+FAIL T06 empty-result reset & pure format contract -> loading must be reset to false on network error
+PASS T07 structural & anti-cheat contract (0ms)
+SUMMARY: 2/7 passed
+REWARD: 0.0
+
+
+=== git apply reference.patch in clean copy ===
+$ git apply -p1 D:\clawhunt-work\build_20240\repo\solution\reference.patch
+exit_code=0
+
+
+=== Patched reference verifier via WORKSPACE_DIR (expected exit=0) ===
+$ node D:\Temp\Cache\clean_verify_20240_u1zkhqrc\reference\verifier\run_all.js
+exit_code=0
+Workspace under test: D:\Temp\Cache\clean_verify_20240_u1zkhqrc\reference\workspace
+PASS T01 batched initial render (setData count & payload budget) (24ms)
+PASS T02 out-of-order search race (stale response must not overwrite newer) (61ms)
+PASS T03 pull-down refresh race & loading consistency (47ms)
+PASS T04 favorite toggle path-level setData and failure rollback (46ms)
+PASS T05 pagination append, dedupe and hasMore boundary (46ms)
+PASS T06 empty-result reset & pure format contract (76ms)
+PASS T07 structural & anti-cheat contract (0ms)
+SUMMARY: 7/7 passed
+REWARD: 1.0
+
+
+=== 12 Mutants against reference (expected 12/12 REJECTED, exit=0) ===
+$ node D:\Temp\Cache\clean_verify_20240_u1zkhqrc\reference\verifier\mutants.js D:\Temp\Cache\clean_verify_20240_u1zkhqrc\reference\workspace
+exit_code=0
+Running 12 mutants against D:\Temp\Cache\clean_verify_20240_u1zkhqrc\reference\workspace
+REJECTED M01_remove_stale_response_guard (exit=1) SUMMARY: 5/7 passed
+REJECTED M02_invert_stale_guard_condition (exit=1) SUMMARY: 1/7 passed
+REJECTED M03_unbatched_per_row_setData (exit=1) SUMMARY: 3/7 passed
+REJECTED M04_toggle_sends_full_items_array (exit=1) SUMMARY: 6/7 passed
+REJECTED M05_remove_favorite_rollback_on_failure (exit=1) SUMMARY: 6/7 passed
+REJECTED M06_loading_flag_stuck_true (exit=1) SUMMARY: 3/7 passed
+REJECTED M07_remove_pagination_loading_lock (exit=1) SUMMARY: 6/7 passed
+REJECTED M08_hasMore_hardcoded_true (exit=1) SUMMARY: 5/7 passed
+REJECTED M09_cheat_hardcoded_page_never_requests (exit=1) SUMMARY: 1/7 passed
+REJECTED M10_empty_response_keeps_old_items (exit=1) SUMMARY: 6/7 passed
+REJECTED M11_search_drops_keyword_param (exit=1) SUMMARY: 6/7 passed
+REJECTED M12_network_error_leaves_loading_true (exit=1) SUMMARY: 6/7 passed
+MUTANTS REJECTED: 12/12
+
+
+=== git apply alternative.patch in clean copy ===
+$ git apply -p1 D:\clawhunt-work\build_20240\repo\solution\alternative.patch
+exit_code=0
+
+
+=== Patched alternative verifier via WORKSPACE_DIR (expected exit=0) ===
+$ node D:\Temp\Cache\clean_verify_20240_u1zkhqrc\alternative\verifier\run_all.js
+exit_code=0
+Workspace under test: D:\Temp\Cache\clean_verify_20240_u1zkhqrc\alternative\workspace
+PASS T01 batched initial render (setData count & payload budget) (26ms)
+PASS T02 out-of-order search race (stale response must not overwrite newer) (59ms)
+PASS T03 pull-down refresh race & loading consistency (48ms)
+PASS T04 favorite toggle path-level setData and failure rollback (45ms)
+PASS T05 pagination append, dedupe and hasMore boundary (48ms)
+PASS T06 empty-result reset & pure format contract (78ms)
+PASS T07 structural & anti-cheat contract (1ms)
+SUMMARY: 7/7 passed
+REWARD: 1.0
+
+
+=== 12 Mutants against alternative (expected 12/12 REJECTED, exit=0) ===
+$ node D:\Temp\Cache\clean_verify_20240_u1zkhqrc\alternative\verifier\mutants.js D:\Temp\Cache\clean_verify_20240_u1zkhqrc\alternative\workspace
+exit_code=0
+Running 12 mutants against D:\Temp\Cache\clean_verify_20240_u1zkhqrc\alternative\workspace
+REJECTED M01_remove_stale_response_guard (exit=1) SUMMARY: 5/7 passed
+REJECTED M02_invert_stale_guard_condition (exit=1) SUMMARY: 1/7 passed
+REJECTED M03_unbatched_per_row_setData (exit=1) SUMMARY: 3/7 passed
+REJECTED M04_toggle_sends_full_items_array (exit=1) SUMMARY: 6/7 passed
+REJECTED M05_remove_favorite_rollback_on_failure (exit=1) SUMMARY: 6/7 passed
+REJECTED M06_loading_flag_stuck_true (exit=1) SUMMARY: 3/7 passed
+REJECTED M07_remove_pagination_loading_lock (exit=1) SUMMARY: 6/7 passed
+REJECTED M08_hasMore_hardcoded_true (exit=1) SUMMARY: 5/7 passed
+REJECTED M09_cheat_hardcoded_page_never_requests (exit=1) SUMMARY: 1/7 passed
+REJECTED M10_empty_response_keeps_old_items (exit=1) SUMMARY: 6/7 passed
+REJECTED M11_search_drops_keyword_param (exit=1) SUMMARY: 6/7 passed
+REJECTED M12_network_error_leaves_loading_true (exit=1) SUMMARY: 6/7 passed
+MUTANTS REJECTED: 12/12
+
+
+=== Offline docker_verify.js entrypoint (pure-JS patch applier, no network) ===
+$ node D:\clawhunt-work\build_20240\repo\verifier\docker_verify.js
+exit_code=0
+[initial (expected FAIL) exit=1]
+Workspace under test: D:\clawhunt-work\build_20240\repo\workspace
+FAIL T01 batched initial render (setData count & payload budget) -> render must batch setData (<=3 calls after response), observed 12
+FAIL T02 out-of-order search race (stale response must not overwrite newer) -> stale response overwrote newer items
+FAIL T03 pull-down refresh race & loading consistency -> stale initial response overwrote refreshed list
+FAIL T04 favorite toggle path-level setData and failure rollback -> toggle must use path-level key items[2].fav
+PASS T05 pagination append, dedupe and hasMore boundary (43ms)
+FAIL T06 empty-result reset & pure format contract -> loading must be reset to false on network error
+PASS T07 structural & anti-cheat contract (1ms)
+SUMMARY: 2/7 passed
+REWARD: 0.0
+[reference.patch (expected PASS) exit=0]
+Workspace under test: D:\Temp\Cache\verify-0d2ljm\workspace
+PASS T01 batched initial render (setData count & payload budget) (28ms)
+PASS T02 out-of-order search race (stale response must not overwrite newer) (62ms)
+PASS T03 pull-down refresh race & loading consistency (46ms)
+PASS T04 favorite toggle path-level setData and failure rollback (46ms)
+PASS T05 pagination append, dedupe and hasMore boundary (46ms)
+PASS T06 empty-result reset & pure format contract (77ms)
+PASS T07 structural & anti-cheat contract (1ms)
+SUMMARY: 7/7 passed
+REWARD: 1.0
+[mutants on reference.patch exit=0]
+Running 12 mutants against D:\Temp\Cache\verify-0d2ljm\workspace
+REJECTED M01_remove_stale_response_guard (exit=1) SUMMARY: 5/7 passed
+REJECTED M02_invert_stale_guard_condition (exit=1) SUMMARY: 1/7 passed
+REJECTED M03_unbatched_per_row_setData (exit=1) SUMMARY: 3/7 passed
+REJECTED M04_toggle_sends_full_items_array (exit=1) SUMMARY: 6/7 passed
+REJECTED M05_remove_favorite_rollback_on_failure (exit=1) SUMMARY: 6/7 passed
+REJECTED M06_loading_flag_stuck_true (exit=1) SUMMARY: 3/7 passed
+REJECTED M07_remove_pagination_loading_lock (exit=1) SUMMARY: 6/7 passed
+REJECTED M08_hasMore_hardcoded_true (exit=1) SUMMARY: 5/7 passed
+REJECTED M09_cheat_hardcoded_page_never_requests (exit=1) SUMMARY: 1/7 passed
+REJECTED M10_empty_response_keeps_old_items (exit=1) SUMMARY: 6/7 passed
+REJECTED M11_search_drops_keyword_param (exit=1) SUMMARY: 6/7 passed
+REJECTED M12_network_error_leaves_loading_true (exit=1) SUMMARY: 6/7 passed
+MUTANTS REJECTED: 12/12
+[alternative.patch (expected PASS) exit=0]
+Workspace under test: D:\Temp\Cache\verify-KImJqn\workspace
+PASS T01 batched initial render (setData count & payload budget) (20ms)
+PASS T02 out-of-order search race (stale response must not overwrite newer) (63ms)
+PASS T03 pull-down refresh race & loading consistency (46ms)
+PASS T04 favorite toggle path-level setData and failure rollback (46ms)
+PASS T05 pagination append, dedupe and hasMore boundary (46ms)
+PASS T06 empty-result reset & pure format contract (77ms)
+PASS T07 structural & anti-cheat contract (0ms)
+SUMMARY: 7/7 passed
+REWARD: 1.0
+[mutants on alternative.patch exit=0]
+Running 12 mutants against D:\Temp\Cache\verify-KImJqn\workspace
+REJECTED M01_remove_stale_response_guard (exit=1) SUMMARY: 5/7 passed
+REJECTED M02_invert_stale_guard_condition (exit=1) SUMMARY: 1/7 passed
+REJECTED M03_unbatched_per_row_setData (exit=1) SUMMARY: 3/7 passed
+REJECTED M04_toggle_sends_full_items_array (exit=1) SUMMARY: 6/7 passed
+REJECTED M05_remove_favorite_rollback_on_failure (exit=1) SUMMARY: 6/7 passed
+REJECTED M06_loading_flag_stuck_true (exit=1) SUMMARY: 3/7 passed
+REJECTED M07_remove_pagination_loading_lock (exit=1) SUMMARY: 6/7 passed
+REJECTED M08_hasMore_hardcoded_true (exit=1) SUMMARY: 5/7 passed
+REJECTED M09_cheat_hardcoded_page_never_requests (exit=1) SUMMARY: 1/7 passed
+REJECTED M10_empty_response_keeps_old_items (exit=1) SUMMARY: 6/7 passed
+REJECTED M11_search_drops_keyword_param (exit=1) SUMMARY: 6/7 passed
+REJECTED M12_network_error_leaves_loading_true (exit=1) SUMMARY: 6/7 passed
+MUTANTS REJECTED: 12/12
+
+
+FINAL SUMMARY: initial_exit=1 (expect 1), reference_exit=0 (expect 0), alternative_exit=0 (expect 0), mutants_ref_exit=0, mutants_alt_exit=0, docker_verify_exit=0
